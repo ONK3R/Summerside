@@ -1,0 +1,24 @@
+# Node / React
+frontend/node_modules/
+frontend/.env
+frontend/build/
+frontend/.cache/
+*.log
+
+# Python / Flask
+flask_backend/venv/
+flask_backend/__pycache__/
+flask_backend/.env
+flask_backend/*.pyc
+flask_backend/*.log
+flask_backend/instance/
+flask_backend/.pytest_cache/
+flask_backend/data/*.db
+flask_backend/data/*.sqlite
+flask_backend/data/*.sqlite3
+flask_backend/data/*.json
+
+# OS/editor junk
+.DS_Store
+Thumbs.db
+*.swp
