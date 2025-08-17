@@ -1,24 +1,9 @@
-# Node / React
-frontend/node_modules/
-frontend/.env
-frontend/build/
-frontend/.cache/
-*.log
-
-# Python / Flask
+trader-dashboard/frontend/node_modules/
+trader-dashboard/frontend/build/
 flask_backend/venv/
-flask_backend/__pycache__/
-flask_backend/.env
-flask_backend/*.pyc
-flask_backend/*.log
-flask_backend/instance/
-flask_backend/.pytest_cache/
-flask_backend/data/*.db
-flask_backend/data/*.sqlite
-flask_backend/data/*.sqlite3
-flask_backend/data/*.json
-
-# OS/editor junk
+**/__pycache__/
+flask_backend/*.db
+*.env
+.env
 .DS_Store
 Thumbs.db
-*.swp
