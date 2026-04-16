@@ -6,10 +6,13 @@ import datetime
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
+import secrets
 
 # ---------------- App & Config ----------------
 app = Flask(__name__)
-CORS(app)
+
+ALLOWED_ORIGINS = os.environ.get("ALLOWED_ORIGINS", "").split(",")
+CORS(app, origins=ALLOWED_ORIGINS if ALLOWED_ORIGINS != [""] else "*")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "storage", "site.db")
@@ -19,8 +22,9 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 db = SQLAlchemy(app)
 
-# Optional: JWT secret if you already use admin login elsewhere
-SECRET_KEY = "SuperSecretAdminKey"
+SECRET_KEY = os.environ.get("SECRET_KEY")
+if not SECRET_KEY:
+    raise RuntimeError("SECRET_KEY environment variable must be set")
 
 # --------------- Models ----------------------
 class Trader(db.Model):
@@ -55,6 +59,16 @@ with app.app_context():
 # --------------- Utility ---------------------
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
+ADMIN_API_KEY = os.environ.get("ADMIN_API_KEY", "")
+
+def require_api_key():
+    if not ADMIN_API_KEY:
+        return None
+    key = request.headers.get("X-Api-Key", "")
+    if not secrets.compare_digest(key, ADMIN_API_KEY):
+        return jsonify({"error": "Unauthorized"}), 401
+    return None
+
 def norm_email(val: str | None) -> str | None:
     if not val:
         return None
@@ -84,6 +98,9 @@ def list_traders():
 # body: { id(email), town, name, address, postcode, landline, mobile, trade }
 @app.route("/api/traders", methods=["POST"])
 def upsert_trader():
+    err = require_api_key()
+    if err:
+        return err
     data = request.get_json(force=True, silent=True) or {}
     email = norm_email(data.get("id") or data.get("email"))
     if not email:
@@ -105,6 +122,9 @@ def upsert_trader():
 # DELETE /api/traders/<email>
 @app.route("/api/traders/<path:email>", methods=["DELETE"])
 def delete_trader(email):
+    err = require_api_key()
+    if err:
+        return err
     e = norm_email(email)
     if not e:
         return jsonify({"error": "Invalid email"}), 400
@@ -124,7 +144,7 @@ def export_traders():
     out_path = os.path.join(BASE_DIR, "storage", f"traders-{stamp}.json")
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
-    return jsonify({"ok": True, "count": len(payload), "file": out_path})
+    return jsonify({"ok": True, "count": len(payload), "file": os.path.basename(out_path)})
 
 # --------------- (Keep your existing endpoints) ---------------
 # If you already had admin login or Twilio calls, leave them below unchanged.
@@ -147,7 +167,7 @@ try:
         end_date = request.args.get("end_date")
         from_filter = request.args.get("from")
         to_filter = request.args.get("to")
-        limit = int(request.args.get("limit", "50"))
+        limit = min(int(request.args.get("limit", "50")), 500)
 
         kwargs = {}
         if start_date:
